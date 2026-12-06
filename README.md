@@ -24,5 +24,6 @@
    - Click the **Extensions** button in the Firefox toolbar -> **Pin to Toolbar**.
 
 4. **Use**
-   - Click **Play** on any video to open 19 background tabs and auto-play that video.
-   - Click the **OF-Br3aker** toolbar icon anytime to close all spawned tabs.
+   - Click **Play** on any video to open background tabs and auto-play that video.
+   - Click the **OF-Br3aker** toolbar icon to toggle ON/OFF, adjust tab count (`2–100`), stagger delay, mute spawned tabs, or click **Terminate All Tabs**.
+   - **Shortcuts:** `Alt+Shift+X` closes all spawned tabs · `Alt+Shift+T` toggles ON/OFF.

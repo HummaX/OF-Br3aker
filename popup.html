@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OF-Br3aker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-alt: #162036;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #dc2626;
+      --danger-hover: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      width: 300px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      padding: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand img {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .version-pill {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #334155;
+      border-radius: 999px;
+      transition: background 0.18s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: #f8fafc;
+      border-radius: 50%;
+      transition: transform 0.18s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .panel {
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .status-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-count {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .status-count.active {
+      color: #fca5a5;
+    }
+
+    .terminate-btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #ffffff;
+      background: var(--danger);
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .terminate-btn:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .terminate-btn:disabled {
+      background: #1e293b;
+      color: #64748b;
+      cursor: default;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .number-input {
+      width: 68px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .number-input:focus {
+      outline: 1px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .footer {
+      margin-top: 11px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    kbd {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="icon.svg" alt="OF-Br3aker" />
+      <span class="brand-title">OF-Br3aker</span>
+      <span class="version-pill">v1.1</span>
+    </div>
+    <label class="switch" title="Enable or pause OF-Br3aker">
+      <input id="enabled-toggle" type="checkbox" />
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <section class="panel">
+    <div class="status-row">
+      <span class="status-label">Spawned background tabs</span>
+      <span id="spawned-count" class="status-count">0</span>
+    </div>
+    <button id="terminate-btn" class="terminate-btn" type="button" disabled>
+      Terminate All Tabs
+    </button>
+  </section>
+
+  <section class="panel">
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">Total Tabs</span>
+        <input id="total-tabs-input" class="number-input" type="number" min="2" max="100" />
+      </div>
+      <div class="chips" id="total-tabs-chips">
+        <button class="chip" type="button" data-total-tabs="5">5</button>
+        <button class="chip" type="button" data-total-tabs="10">10</button>
+        <button class="chip" type="button" data-total-tabs="20">20</button>
+        <button class="chip" type="button" data-total-tabs="50">50</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">Stagger Delay (ms)</span>
+        <input id="stagger-input" class="number-input" type="number" min="0" max="5000" step="50" />
+      </div>
+      <div class="chips" id="stagger-chips">
+        <button class="chip" type="button" data-stagger="0">0</button>
+        <button class="chip" type="button" data-stagger="300">300</button>
+        <button class="chip" type="button" data-stagger="500">500</button>
+        <button class="chip" type="button" data-stagger="1000">1000</button>
+      </div>
+    </div>
+
+    <div class="field toggle-row">
+      <div>
+        <div class="field-label">Mute Spawned Tabs</div>
+        <div class="field-hint">Only your main tab keeps audio</div>
+      </div>
+      <label class="switch">
+        <input id="mute-toggle" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <kbd>Alt+Shift+X</kbd> Close all &middot; <kbd>Alt+Shift+T</kbd> Toggle
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

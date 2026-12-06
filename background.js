@@ -1,4 +1,10 @@
-const TOTAL_TABS = 20;
+const DEFAULT_SETTINGS = {
+  enabled: true,
+  totalTabs: 20,
+  muteSpawned: true,
+  staggerMs: 300,
+};
+
 const COOLDOWN_MS = 15000;
 
 /** @type {Map<number, { pathname: string | null, index: number }>} */
@@ -10,10 +16,59 @@ const cooldowns = new Map();
 /** @type {Set<Promise<void>>} */
 const inFlightSpawns = new Set();
 
+let cachedSettings = null;
 let terminating = false;
+let spawnGeneration = 0;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function clampInt(value, min, max, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+function sanitizeSettings(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  return {
+    enabled: typeof src.enabled === "boolean" ? src.enabled : DEFAULT_SETTINGS.enabled,
+    totalTabs: clampInt(src.totalTabs, 2, 100, DEFAULT_SETTINGS.totalTabs),
+    muteSpawned:
+      typeof src.muteSpawned === "boolean" ? src.muteSpawned : DEFAULT_SETTINGS.muteSpawned,
+    staggerMs: clampInt(src.staggerMs, 0, 5000, DEFAULT_SETTINGS.staggerMs),
+  };
+}
+
+async function getSettings() {
+  if (cachedSettings) {
+    return cachedSettings;
+  }
+  try {
+    const stored = await browser.storage.local.get(DEFAULT_SETTINGS);
+    cachedSettings = sanitizeSettings(stored);
+  } catch {
+    cachedSettings = { ...DEFAULT_SETTINGS };
+  }
+  return cachedSettings;
+}
+
+async function saveSettings(partial) {
+  const current = await getSettings();
+  const next = sanitizeSettings({ ...current, ...(partial || {}) });
+  cachedSettings = next;
+  try {
+    await browser.storage.local.set(next);
+  } catch (err) {
+    console.warn("[OF-Br3aker] Failed to save settings:", err);
+  }
+  updateActionUI();
+  return next;
+}
 
 /**
- * Update the toolbar action badge and tooltip with the active spawned tab count.
+ * Update the toolbar action badge and tooltip with active spawned tab count / ON-OFF status.
  */
 function updateActionUI() {
   if (!browser.action) {
@@ -21,33 +76,49 @@ function updateActionUI() {
   }
 
   const count = spawnedTabs.size;
-  browser.action.setBadgeText({ text: count > 0 ? String(count) : "" }).catch(() => {});
-  browser.action.setBadgeBackgroundColor({ color: "#dc2626" }).catch(() => {});
-  if (typeof browser.action.setBadgeTextColor === "function") {
-    browser.action.setBadgeTextColor({ color: "#ffffff" }).catch(() => {});
+  const enabled = cachedSettings ? cachedSettings.enabled : true;
+
+  if (count > 0) {
+    browser.action.setBadgeText({ text: String(count) }).catch(() => {});
+    browser.action.setBadgeBackgroundColor({ color: "#dc2626" }).catch(() => {});
+    if (typeof browser.action.setBadgeTextColor === "function") {
+      browser.action.setBadgeTextColor({ color: "#ffffff" }).catch(() => {});
+    }
+    browser.action
+      .setTitle({
+        title: `OF-Br3aker — ${count} spawned tab${count === 1 ? "" : "s"} open`,
+      })
+      .catch(() => {});
+    return;
   }
-  browser.action
-    .setTitle({
-      title:
-        count > 0
-          ? `OF-Br3aker — Click to close ${count} spawned tab${count === 1 ? "" : "s"}`
-          : "OF-Br3aker — No spawned tabs open",
-    })
-    .catch(() => {});
+
+  if (!enabled) {
+    browser.action.setBadgeText({ text: "OFF" }).catch(() => {});
+    browser.action.setBadgeBackgroundColor({ color: "#475569" }).catch(() => {});
+    if (typeof browser.action.setBadgeTextColor === "function") {
+      browser.action.setBadgeTextColor({ color: "#ffffff" }).catch(() => {});
+    }
+    browser.action.setTitle({ title: "OF-Br3aker — Paused (OFF)" }).catch(() => {});
+    return;
+  }
+
+  browser.action.setBadgeText({ text: "" }).catch(() => {});
+  browser.action.setTitle({ title: "OF-Br3aker — Ready" }).catch(() => {});
 }
 
 /**
- * Close all currently tracked spawned tabs (including any finishing in-flight).
+ * Cancel any active staggered spawning and close all currently tracked spawned tabs.
  */
 async function terminateSpawnedTabs() {
+  spawnGeneration += 1;
+
   if (terminating) {
-    return;
+    return { ok: true, closedCount: 0 };
   }
   terminating = true;
 
+  const allIds = [];
   try {
-    const allIds = [];
-
     const initialIds = Array.from(spawnedTabs.keys());
     if (initialIds.length > 0) {
       spawnedTabs.clear();
@@ -71,6 +142,7 @@ async function terminateSpawnedTabs() {
       count: allIds.length,
       tabIds: allIds,
     });
+    return { ok: true, closedCount: allIds.length };
   } finally {
     terminating = false;
     updateActionUI();
@@ -127,19 +199,30 @@ async function openBackgroundTab(sourceTab) {
 }
 
 /**
- * Open `count` background tabs of sourceTab and record each tab's target fingerprint.
+ * Open background tabs of sourceTab (staggered or parallel) and record each tab's target fingerprint.
  */
-async function spawnBackgroundTabs(sourceTab, target, count) {
+async function spawnBackgroundTabs(sourceTab, target, settings) {
+  const count = Math.max(1, settings.totalTabs - 1);
+  const gen = spawnGeneration;
   const createdIds = [];
   const promises = [];
 
-  for (let i = 0; i < count; i += 1) {
+  const launchOne = () => {
     const spawnPromise = openBackgroundTab(sourceTab)
       .then((newTab) => {
-        if (newTab && typeof newTab.id === "number") {
-          spawnedTabs.set(newTab.id, target);
-          createdIds.push(newTab.id);
-          updateActionUI();
+        if (!newTab || typeof newTab.id !== "number") {
+          return;
+        }
+        if (gen !== spawnGeneration) {
+          browser.tabs.remove(newTab.id).catch(() => {});
+          return;
+        }
+        spawnedTabs.set(newTab.id, target);
+        createdIds.push(newTab.id);
+        updateActionUI();
+
+        if (settings.muteSpawned) {
+          browser.tabs.update(newTab.id, { muted: true }).catch(() => {});
         }
       })
       .catch((error) => {
@@ -151,6 +234,21 @@ async function spawnBackgroundTabs(sourceTab, target, count) {
 
     inFlightSpawns.add(spawnPromise);
     promises.push(spawnPromise);
+  };
+
+  for (let i = 0; i < count; i += 1) {
+    if (gen !== spawnGeneration) {
+      break;
+    }
+
+    launchOne();
+
+    if (settings.staggerMs > 0 && i < count - 1) {
+      await sleep(settings.staggerMs);
+      if (gen !== spawnGeneration) {
+        break;
+      }
+    }
   }
 
   await Promise.allSettled(promises);
@@ -186,6 +284,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
 
   if (message.type === "USER_PLAYED_VIDEO") {
     return (async () => {
+      const settings = await getSettings();
+      if (!settings.enabled) {
+        return { ok: false, reason: "disabled" };
+      }
+
       const sourceTab = sender.tab;
       if (
         !sourceTab ||
@@ -218,7 +321,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
 
       cooldowns.set(fpKey, now);
 
-      const openedIds = await spawnBackgroundTabs(sourceTab, message.target, TOTAL_TABS - 1);
+      const openedIds = await spawnBackgroundTabs(sourceTab, message.target, settings);
       console.info("[OF-Br3aker] Spawned background tabs:", {
         count: openedIds.length,
         tabIds: openedIds,
@@ -226,6 +329,31 @@ browser.runtime.onMessage.addListener((message, sender) => {
       return {
         ok: true,
         openedCount: openedIds.length,
+      };
+    })();
+  }
+
+  if (message.type === "GET_STATUS") {
+    return (async () => ({
+      settings: await getSettings(),
+      spawnedCount: spawnedTabs.size,
+    }))();
+  }
+
+  if (message.type === "UPDATE_SETTINGS") {
+    return (async () => ({
+      ok: true,
+      settings: await saveSettings(message.settings),
+      spawnedCount: spawnedTabs.size,
+    }))();
+  }
+
+  if (message.type === "TERMINATE_TABS") {
+    return (async () => {
+      const result = await terminateSpawnedTabs();
+      return {
+        ...result,
+        spawnedCount: spawnedTabs.size,
       };
     })();
   }
@@ -239,8 +367,26 @@ browser.tabs.onRemoved.addListener((tabId) => {
   }
 });
 
-browser.action.onClicked.addListener(() => {
-  terminateSpawnedTabs();
+browser.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local") {
+    return;
+  }
+  const merged = { ...(cachedSettings || DEFAULT_SETTINGS) };
+  for (const [key, change] of Object.entries(changes)) {
+    merged[key] = change.newValue;
+  }
+  cachedSettings = sanitizeSettings(merged);
+  updateActionUI();
 });
 
-updateActionUI();
+browser.commands.onCommand.addListener(async (command) => {
+  if (command === "terminate-tabs") {
+    await terminateSpawnedTabs();
+  } else if (command === "toggle-enabled") {
+    const current = await getSettings();
+    const next = await saveSettings({ enabled: !current.enabled });
+    console.info("[OF-Br3aker] Toggled enabled via shortcut:", next.enabled);
+  }
+});
+
+getSettings().then(() => updateActionUI());
