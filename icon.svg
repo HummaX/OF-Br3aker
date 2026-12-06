@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#111c36"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="92" height="92" rx="22" fill="url(#bg)" stroke="url(#rim)" stroke-width="3.5"/>
+  <!-- Stacked background tab cards -->
+  <rect x="28" y="16" width="50" height="36" rx="7" fill="#172554" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="2.5"/>
+  <rect x="20" y="26" width="50" height="36" rx="7" fill="#0f172a" stroke="#60a5fa" stroke-opacity="0.85" stroke-width="2.5"/>
+  <!-- Foreground main viewport -->
+  <rect x="13" y="36" width="56" height="42" rx="9" fill="#0b1222" stroke="#f8fafc" stroke-width="3"/>
+  <!-- Play triangle -->
+  <polygon points="27,47 27,67 45,57" fill="#f8fafc"/>
+  <!-- Breaker lightning bolt -->
+  <polygon points="56,39 46,56 54,56 49,73 64,52 55,52" fill="url(#bolt)" stroke="#070b14" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

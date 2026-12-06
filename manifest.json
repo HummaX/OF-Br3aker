@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "OF-Br3aker",
+  "version": "1.0.0",
+  "description": "Firefox MV3 extension that opens 19 background tabs for a clicked video, auto-plays that exact video, and closes all spawned tabs in one click.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "action": {
+    "default_icon": "icon.svg",
+    "default_title": "OF-Br3aker — Click to close spawned tabs"
+  },
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "of-br3aker@hummax.dev",
+      "strict_min_version": "109.0"
+    }
+  }
+}
